@@ -3,6 +3,28 @@ JulNow booking microservice: booking, notification
 
 Port 8083, database `julnow_booking` (Postgres on localhost:5433, see julnow-infra).
 
+## Modules
+
+- `booking`: request, approve, cancel, status flow
+- `notification`: in-app notifications for tenants and owners
+
+## Folders
+
+Same layout as auth-service, one sub folder per module:
+
+```
+com.julnow.booking
+├── controller/
+├── service/service/       interfaces
+├── service/serviceImpl/
+├── mapper/<module>/       SQL in resources/mybatis/<module>/XxxMapper.xml
+├── model/<module>/
+├── model/dto/request/<module>/<feature>/
+├── model/dto/response/<module>/<feature>/
+├── common/
+└── config/
+```
+
 ## Run
 
 Start the database first (`docker compose up -d postgres` in julnow-infra), then:
