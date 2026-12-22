@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.julnow.booking.mapper.booking.BookingMapper">
+
+    <!-- The lock function returns void, the cast gives MyBatis a value to read -->
+    <select id="lockListing" resultType="string" flushCache="true" useCache="false">
+        SELECT pg_advisory_xact_lock(#{listingId})::text
+    </select>
+
+    <!-- The end day is free for the next guest. A same-day booking (start = end) counts as one day -->
+    <select id="existsOverlap" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM bookings
+            WHERE listing_id = #{listingId}
+              AND status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN')
+              AND start_date &lt; GREATEST(#{endDate}::date, #{startDate}::date + 1)
+              AND GREATEST(end_date, start_date + 1) &gt; #{startDate}::date
+        )
+    </select>
+
+    <!-- created_at comes from the column default -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id,createdAt" keyColumn="id,created_at">
+        INSERT INTO bookings (booking_code, listing_id, tenant_id, owner_id, listing_title, category_code,
+                              start_date, end_date, adults, children, guest_name, guest_email, guest_phone,
+                              unit_price, price_unit, quantity, subtotal, discount_amount, taxes_fees, total,
+                              payment_method, payment_status, status)
+        VALUES (#{bookingCode}, #{listingId}, #{tenantId}, #{ownerId}, #{listingTitle}, #{categoryCode},
+                #{startDate}, #{endDate}, #{adults}, #{children}, #{guestName}, #{guestEmail,jdbcType=VARCHAR},
+                #{guestPhone,jdbcType=VARCHAR}, #{unitPrice}, #{priceUnit}, #{quantity}, #{subtotal},
+                #{discountAmount}, #{taxesFees}, #{total}, #{paymentMethod}, #{paymentStatus}, #{status})
+        ON CONFLICT (booking_code) DO NOTHING
+    </insert>
+
+</mapper>

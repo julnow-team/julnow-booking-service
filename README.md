@@ -21,6 +21,7 @@ com.julnow.booking
 ├── model/<module>/
 ├── model/dto/request/<module>/<feature>/
 ├── model/dto/response/<module>/<feature>/
+├── client/                calls to other services
 ├── common/
 └── config/
 ```
@@ -46,6 +47,7 @@ Checks:
 | `DB_PORT` | `5433` |
 | `DB_USERNAME` | `julnow` |
 | `DB_PASSWORD` | `julnow_dev_password` |
+| `LISTING_SERVICE_URL` | `http://localhost:8082` |
 
 ## Database changes
 

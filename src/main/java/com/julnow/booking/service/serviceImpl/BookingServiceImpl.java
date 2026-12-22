@@ -1,0 +1,78 @@
+package com.julnow.booking.service.serviceImpl;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import com.julnow.booking.client.ListingClient;
+import com.julnow.booking.client.ListingInfo;
+import com.julnow.booking.client.ListingInfo.Availability;
+import com.julnow.booking.common.ApiException;
+import com.julnow.booking.model.booking.Booking;
+import com.julnow.booking.model.booking.BookingPrice;
+import com.julnow.booking.model.booking.PaymentMethod;
+import com.julnow.booking.model.dto.request.booking.create.CreateBookingRequest;
+import com.julnow.booking.model.dto.response.booking.create.BookingResponse;
+import com.julnow.booking.service.service.BookingService;
+
+@Service
+public class BookingServiceImpl implements BookingService {
+
+    private static final ZoneId CAMBODIA = ZoneId.of("Asia/Phnom_Penh");
+
+    private final ListingClient listingClient;
+    private final BookingSaver bookingSaver;
+
+    public BookingServiceImpl(ListingClient listingClient, BookingSaver bookingSaver) {
+        this.listingClient = listingClient;
+        this.bookingSaver = bookingSaver;
+    }
+
+    @Override
+    public BookingResponse create(Long userId, CreateBookingRequest request) {
+        if (request.paymentMethod() != PaymentMethod.PAY_AT_PROPERTY) {
+            throw badRequest("PAYMENT_METHOD_NOT_SUPPORTED", "Only Pay at property is supported");
+        }
+        checkDates(request.startDate(), request.endDate());
+
+        ListingInfo listing = listingClient.getListing(request.listingId());
+        checkListing(userId, request, listing);
+
+        BookingPrice price = BookingPriceCalculator.calculate(listing, request.startDate(), request.endDate());
+        Booking booking = Booking.newPayAtProperty(userId, request, listing, price);
+        bookingSaver.save(booking);
+        return BookingResponse.from(booking);
+    }
+
+    private void checkDates(LocalDate start, LocalDate end) {
+        LocalDate today = LocalDate.now(CAMBODIA);
+        if (start.isBefore(today) || start.isAfter(today.plusYears(1))) {
+            throw badRequest("VALIDATION_FAILED", "startDate: must be from today to 1 year from now");
+        }
+        if (end.isBefore(start)) {
+            throw badRequest("VALIDATION_FAILED", "endDate: must not be before startDate");
+        }
+        if (end.isAfter(start.plusYears(1))) {
+            throw badRequest("VALIDATION_FAILED", "endDate: must be at most 1 year after startDate");
+        }
+    }
+
+    private void checkListing(Long userId, CreateBookingRequest request, ListingInfo listing) {
+        if (listing.owner().id().equals(userId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "You can not book your own listing");
+        }
+        if (listing.availability() == Availability.OCCUPIED) {
+            throw new ApiException(HttpStatus.CONFLICT, "LISTING_OCCUPIED", "This listing is not available now");
+        }
+        int guests = request.adults() + request.childrenCount();
+        if (listing.maxGuests() != null && guests > listing.maxGuests()) {
+            throw badRequest("TOO_MANY_GUESTS", "This listing allows at most " + listing.maxGuests() + " guests");
+        }
+    }
+
+    private static ApiException badRequest(String code, String detail) {
+        return new ApiException(HttpStatus.BAD_REQUEST, code, detail);
+    }
+}
