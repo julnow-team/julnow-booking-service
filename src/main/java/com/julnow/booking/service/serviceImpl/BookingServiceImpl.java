@@ -22,7 +22,8 @@ public class BookingServiceImpl implements BookingService {
 
     private static final ZoneId CAMBODIA = ZoneId.of("Asia/Phnom_Penh");
 
-    private static final int MAX_DAYS = 365;
+    // 12 months with 29 Feb inside are 366 days
+    private static final int MAX_DAYS = 366;
 
     private final ListingClient listingClient;
     private final BookingSaver bookingSaver;

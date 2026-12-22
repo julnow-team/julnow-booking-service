@@ -124,10 +124,10 @@ class BookingControllerTest {
     }
 
     @Test
-    void longestBookingIs365Days() throws Exception {
-        create("TENANT", 7, body(START, START.plusDays(365)))
+    void longestBookingIs366Days() throws Exception {
+        create("TENANT", 7, body(START, START.plusDays(366)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.quantity").value(365));
+                .andExpect(jsonPath("$.quantity").value(366));
     }
 
     @Test
@@ -194,7 +194,7 @@ class BookingControllerTest {
                 body(START.plusYears(1), START.plusYears(1).plusDays(2)),
                 good.replace(START.toString(), "+999999999-12-31")
                         .replace(START.plusDays(2).toString(), "+999999999-12-31"),
-                body(START, START.plusDays(366)));
+                body(START, START.plusDays(367)));
 
         for (String body : bodies) {
             assertError(create("TENANT", 7, body), 400, "VALIDATION_FAILED");
