@@ -20,6 +20,12 @@ mybatis:
     # column created_at -> field createdAt
     map-underscore-to-camel-case: true
 
+julnow:
+  listing-service:
+    url: ${LISTING_SERVICE_URL:http://localhost:8082}
+    # Same value as listing-service. No default, the service does not start without it
+    secret: ${INTERNAL_API_SECRET}
+
 management:
   endpoints:
     web:
