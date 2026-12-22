@@ -104,8 +104,7 @@ class BookingPriceCalculatorTest {
 
     private static ListingInfo listing(String price, PriceUnit unit, AmountType discountType, String discount,
                                        AmountType feeType, String fee) {
-        return new ListingInfo(31L, "Room", "STAY", new BigDecimal(price), unit, discountType,
-                new BigDecimal(discount), feeType, new BigDecimal(fee), null, Availability.AVAILABLE,
-                new ListingInfo.Owner(12L));
+        return new ListingInfo(31L, "Room", "STAY", 12L, new BigDecimal(price), unit, discountType,
+                new BigDecimal(discount), feeType, new BigDecimal(fee), null, Availability.AVAILABLE);
     }
 }

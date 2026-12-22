@@ -117,6 +117,13 @@ class BookingControllerTest {
     }
 
     @Test
+    void bookingCanStartToday() throws Exception {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Phnom_Penh"));
+
+        create("TENANT", 7, body(today, today.plusDays(1))).andExpect(status().isCreated());
+    }
+
+    @Test
     void longestBookingIs365Days() throws Exception {
         create("TENANT", 7, body(START, START.plusDays(365)))
                 .andExpect(status().isCreated())
@@ -237,8 +244,8 @@ class BookingControllerTest {
 
     private void listingIs(PriceUnit unit, Availability availability) {
         when(listingClient.getListing(anyLong())).thenReturn(new ListingInfo(LISTING_ID, "Room near the river",
-                "STAY", new BigDecimal("50"), unit, AmountType.PERCENT, BigDecimal.TEN, AmountType.PERCENT,
-                new BigDecimal("5"), 4, availability, new ListingInfo.Owner(OWNER_ID)));
+                "STAY", OWNER_ID, new BigDecimal("50"), unit, AmountType.PERCENT, BigDecimal.TEN, AmountType.PERCENT,
+                new BigDecimal("5"), 4, availability));
     }
 
     private static void assertError(ResultActions result, int status, String code) throws Exception {

@@ -62,7 +62,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private void checkListing(Long userId, CreateBookingRequest request, ListingInfo listing) {
-        if (listing.owner().id().equals(userId)) {
+        if (listing.ownerId().equals(userId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "CANNOT_BOOK_OWN_LISTING",
                     "You can not book your own listing");
         }

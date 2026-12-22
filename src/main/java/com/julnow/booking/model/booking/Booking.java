@@ -70,7 +70,7 @@ public class Booking {
         Booking booking = new Booking();
         booking.listingId = listing.id();
         booking.tenantId = tenantId;
-        booking.ownerId = listing.owner().id();
+        booking.ownerId = listing.ownerId();
         booking.listingTitle = listing.title();
         booking.categoryCode = listing.category();
         booking.startDate = request.startDate();

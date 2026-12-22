@@ -1,5 +1,6 @@
 package com.julnow.booking.client;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 import org.slf4j.Logger;
@@ -8,7 +9,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.util.Assert;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -21,12 +21,16 @@ public class ListingClient {
     private static final Logger log = LoggerFactory.getLogger(ListingClient.class);
 
     private static final String SECRET_HEADER = "X-Internal-Secret";
+    // listing-service has the same rule
+    private static final int MIN_SECRET_BYTES = 32;
 
     private final RestClient restClient;
 
     public ListingClient(@Value("${julnow.listing-service.url}") String url,
                          @Value("${julnow.listing-service.secret}") String secret) {
-        Assert.hasText(secret, "INTERNAL_API_SECRET is empty");
+        if (secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException("INTERNAL_API_SECRET must be at least " + MIN_SECRET_BYTES + " bytes long");
+        }
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         requestFactory.setReadTimeout(Duration.ofSeconds(5));

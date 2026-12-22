@@ -49,7 +49,7 @@ Checks:
 | `DB_USERNAME` | `julnow` |
 | `DB_PASSWORD` | `julnow_dev_password` |
 | `LISTING_SERVICE_URL` | `http://localhost:8082` |
-| `INTERNAL_API_SECRET` | none, **required**. Any text on your laptop, the same as in listing-service. Never commit it. |
+| `INTERNAL_API_SECRET` | none, **required**. At least 32 bytes, the same text as in listing-service. Never commit it. |
 
 ## Database changes
 

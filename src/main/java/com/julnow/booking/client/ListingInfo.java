@@ -4,11 +4,12 @@ import java.math.BigDecimal;
 
 import com.julnow.booking.model.PriceUnit;
 
-// GET /internal/listings/{id}, see docs/api-contract.md "Bookings"
+// GET /internal/listings/{id}, see docs/api-contract.md "Internal endpoints"
 public record ListingInfo(
         Long id,
         String title,
         String category,
+        Long ownerId,
         BigDecimal price,
         PriceUnit priceUnit,
         AmountType discountType,
@@ -16,21 +17,17 @@ public record ListingInfo(
         AmountType feeType,
         BigDecimal feeValue,
         Integer maxGuests,
-        Availability availability,
-        Owner owner) {
+        Availability availability) {
 
     public enum AmountType { NONE, PERCENT, AMOUNT }
 
     public enum Availability { AVAILABLE, OCCUPIED }
 
-    public record Owner(Long id) {
-    }
-
     // maxGuests is the only field an owner can leave empty
     boolean isValid() {
-        return id != null && title != null && category != null && price != null && priceUnit != null
+        return id != null && title != null && category != null && ownerId != null && price != null && priceUnit != null
                 && discountType != null && discountValue != null && feeType != null && feeValue != null
-                && availability != null && owner != null && owner.id() != null
+                && availability != null
                 && isMoney(price) && isMoney(discountValue) && isMoney(feeValue);
     }
 

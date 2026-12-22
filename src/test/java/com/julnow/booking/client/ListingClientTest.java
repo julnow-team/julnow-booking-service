@@ -21,11 +21,13 @@ import com.sun.net.httpserver.HttpServer;
 // A small local HTTP server plays listing-service
 class ListingClientTest {
 
+    private static final String SECRET = "test-only-internal-secret-0123456789";
+
     private static final String LISTING = """
             { "id": 31, "title": "Room", "category": "STAY", "price": 50.5, "priceUnit": "NIGHT",
               "discountType": "PERCENT", "discountValue": 10, "feeType": "NONE", "feeValue": 0,
               "maxGuests": null, "availability": "AVAILABLE", "province": "Kampot",
-              "owner": { "id": 12, "fullName": "Sok Dara" } }""";
+              "status": "ACTIVE", "ownerId": 12 }""";
 
     private HttpServer server;
     private volatile String sentSecret;
@@ -35,7 +37,7 @@ class ListingClientTest {
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.start();
-        client = new ListingClient("http://localhost:" + server.getAddress().getPort(), "test-secret");
+        client = new ListingClient("http://localhost:" + server.getAddress().getPort(), SECRET);
     }
 
     @AfterEach
@@ -49,8 +51,8 @@ class ListingClientTest {
 
         ListingInfo listing = client.getListing(31L);
 
-        assertEquals("test-secret", sentSecret);
-        assertEquals(12L, listing.owner().id());
+        assertEquals(SECRET, sentSecret);
+        assertEquals(12L, listing.ownerId());
         assertEquals(new BigDecimal("50.5"), listing.price());
         assertEquals(PriceUnit.NIGHT, listing.priceUnit());
     }
@@ -77,8 +79,9 @@ class ListingClientTest {
     }
 
     @Test
-    void emptySecretStopsTheStart() {
-        assertThrows(IllegalArgumentException.class, () -> new ListingClient("http://localhost", " "));
+    void shortSecretStopsTheStart() {
+        assertThrows(IllegalStateException.class, () -> new ListingClient("http://localhost", ""));
+        assertThrows(IllegalStateException.class, () -> new ListingClient("http://localhost", "a".repeat(31)));
     }
 
     @Test

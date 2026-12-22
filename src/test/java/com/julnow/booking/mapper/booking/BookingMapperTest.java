@@ -123,9 +123,9 @@ class BookingMapperTest {
     private static Booking booking(String code, String start, String end) {
         CreateBookingRequest request = new CreateBookingRequest(LISTING_ID, LocalDate.parse(start),
                 LocalDate.parse(end), 2, null, "Test Guest", null, null, PaymentMethod.PAY_AT_PROPERTY);
-        ListingInfo listing = new ListingInfo(LISTING_ID, "Room", "STAY", new BigDecimal("50"), PriceUnit.NIGHT,
+        ListingInfo listing = new ListingInfo(LISTING_ID, "Room", "STAY", 12L, new BigDecimal("50"), PriceUnit.NIGHT,
                 AmountType.PERCENT, BigDecimal.TEN, AmountType.PERCENT, new BigDecimal("5"), null,
-                Availability.AVAILABLE, new ListingInfo.Owner(12L));
+                Availability.AVAILABLE);
         BookingPrice price = new BookingPrice(2, new BigDecimal("100.00"), new BigDecimal("10.00"),
                 new BigDecimal("4.50"), new BigDecimal("94.50"));
         Booking booking = Booking.newPayAtProperty(7L, request, listing, price);
