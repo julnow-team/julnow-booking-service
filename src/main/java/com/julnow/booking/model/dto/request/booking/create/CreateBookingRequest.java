@@ -29,6 +29,16 @@ public record CreateBookingRequest(
     private static final String NO_CONTROL = "\\P{Cntrl}*";
     private static final String NO_CONTROL_MESSAGE = "has a wrong character";
 
+    // An empty text field in the app means no value
+    public CreateBookingRequest {
+        guestEmail = blankToNull(guestEmail);
+        guestPhone = blankToNull(guestPhone);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
+
     public int childrenCount() {
         return children == null ? 0 : children;
     }

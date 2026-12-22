@@ -72,6 +72,15 @@ class BookingPriceCalculatorTest {
     }
 
     @Test
+    void totalMustFitInTheTable() {
+        ListingInfo listing = listing("9999999999.99", PriceUnit.NIGHT);
+
+        assertEquals(new BigDecimal("9999999999.99"), calculate(listing, "2027-01-10", "2027-01-11").total());
+        ApiException e = assertThrows(ApiException.class, () -> calculate(listing, "2027-01-10", "2027-01-12"));
+        assertEquals("VALIDATION_FAILED", e.getCode());
+    }
+
+    @Test
     void hourIsNotSupported() {
         assertFails("PRICE_UNIT_NOT_SUPPORTED", PriceUnit.HOUR, "2027-01-10", "2027-01-10");
     }

@@ -1,6 +1,7 @@
 package com.julnow.booking.controller;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -111,6 +112,17 @@ class BookingControllerTest {
 
         assertEquals("7 " + OWNER_ID, jdbcTemplate.queryForObject(
                 "SELECT tenant_id || ' ' || owner_id FROM bookings WHERE listing_id = ?", String.class, LISTING_ID));
+    }
+
+    @Test
+    void blankContactIsSavedAsNull() throws Exception {
+        String body = body(START, START.plusDays(2))
+                .replace("\"+855 12 345 678\"", "\" \", \"guestEmail\": \"\"");
+
+        create("TENANT", 7, body)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.guestEmail").value(nullValue()))
+                .andExpect(jsonPath("$.guestPhone").value(nullValue()));
     }
 
     @Test

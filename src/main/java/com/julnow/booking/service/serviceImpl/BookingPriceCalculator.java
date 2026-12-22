@@ -15,6 +15,9 @@ import com.julnow.booking.model.booking.BookingPrice;
 
 final class BookingPriceCalculator {
 
+    // NUMERIC(12,2) in the bookings table
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999.99");
+
     private BookingPriceCalculator() {
     }
 
@@ -25,7 +28,11 @@ final class BookingPriceCalculator {
         BigDecimal discount = amount(listing.discountType(), listing.discountValue(), subtotal).min(subtotal);
         BigDecimal afterDiscount = subtotal.subtract(discount);
         BigDecimal fees = amount(listing.feeType(), listing.feeValue(), afterDiscount);
-        return new BookingPrice(quantity, subtotal, discount, fees, afterDiscount.add(fees));
+        BigDecimal total = afterDiscount.add(fees);
+        if (subtotal.max(total).compareTo(MAX_AMOUNT) > 0) {
+            throw invalidDates("endDate: the total price is too large, choose a shorter stay");
+        }
+        return new BookingPrice(quantity, subtotal, discount, fees, total);
     }
 
     private static int quantity(PriceUnit unit, LocalDate start, LocalDate end) {
