@@ -80,19 +80,9 @@ class BookingMapperTest {
         assertTrue(overlap("2027-01-11", "2027-01-15"));
         assertTrue(overlap("2027-01-08", "2027-01-11"));
         assertTrue(overlap("2027-01-01", "2027-01-31"));
-        assertTrue(overlap("2027-01-11", "2027-01-11"));
         // Check-out day of one guest is the check-in day of the next
         assertFalse(overlap("2027-01-12", "2027-01-14"));
         assertFalse(overlap("2027-01-08", "2027-01-10"));
-    }
-
-    @Test
-    void sameDayBookingBlocksThatDay() {
-        bookingMapper.insert(booking("TEST-1", "2027-01-10", "2027-01-10"));
-
-        assertTrue(overlap("2027-01-10", "2027-01-10"));
-        assertTrue(overlap("2027-01-09", "2027-01-11"));
-        assertFalse(overlap("2027-01-11", "2027-01-11"));
     }
 
     @Test

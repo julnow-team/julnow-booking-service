@@ -7,15 +7,15 @@
         SELECT pg_advisory_xact_lock(#{listingId})::text
     </select>
 
-    <!-- The end day is free for the next guest. A same-day booking (start = end) counts as one day -->
+    <!-- The end day is free for the next guest. -->
     <select id="existsOverlap" resultType="boolean">
         SELECT EXISTS (
             SELECT 1
             FROM bookings
             WHERE listing_id = #{listingId}
               AND status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN')
-              AND start_date &lt; GREATEST(#{endDate}::date, #{startDate}::date + 1)
-              AND GREATEST(end_date, start_date + 1) &gt; #{startDate}::date
+              AND start_date &lt; #{endDate}
+              AND end_date &gt; #{startDate}
         )
     </select>
 

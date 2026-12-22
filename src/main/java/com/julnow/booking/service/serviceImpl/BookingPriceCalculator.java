@@ -21,6 +21,7 @@ final class BookingPriceCalculator {
     private BookingPriceCalculator() {
     }
 
+    // The caller already checked that end is after start
     static BookingPrice calculate(ListingInfo listing, LocalDate start, LocalDate end) {
         int quantity = quantity(listing.priceUnit(), start, end);
         BigDecimal subtotal = money(listing.price().multiply(BigDecimal.valueOf(quantity)));
@@ -37,14 +38,7 @@ final class BookingPriceCalculator {
 
     private static int quantity(PriceUnit unit, LocalDate start, LocalDate end) {
         return switch (unit) {
-            // Same-day return is one day
-            case DAY -> Math.max(1, (int) ChronoUnit.DAYS.between(start, end));
-            case NIGHT -> {
-                if (!end.isAfter(start)) {
-                    throw invalidDates("endDate: must be after startDate");
-                }
-                yield (int) ChronoUnit.DAYS.between(start, end);
-            }
+            case DAY, NIGHT -> (int) ChronoUnit.DAYS.between(start, end);
             case MONTH -> months(start, end);
             case HOUR -> throw new ApiException(HttpStatus.BAD_REQUEST, "PRICE_UNIT_NOT_SUPPORTED",
                     "Listings with a price per hour can not be booked yet");

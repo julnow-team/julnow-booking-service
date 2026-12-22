@@ -31,6 +31,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -45,6 +46,7 @@ import com.julnow.booking.model.PriceUnit;
 // POST /api/bookings against the local Postgres, listing-service is a mock.
 // The bookings are really saved (the last test needs two transactions), so they are deleted by the test listing id
 @SpringBootTest
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 class BookingControllerTest {
 
@@ -115,6 +117,22 @@ class BookingControllerTest {
     }
 
     @Test
+    void longestBookingIs365Days() throws Exception {
+        create("TENANT", 7, body(START, START.plusDays(365)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.quantity").value(365));
+    }
+
+    @Test
+    void allAmountsAreSavedInTheBooking() throws Exception {
+        create("TENANT", 7, body(START, START.plusDays(2))).andExpect(status().isCreated());
+
+        assertEquals("50.00 100.00 10.00 4.50 94.50", jdbcTemplate.queryForObject("""
+                SELECT concat_ws(' ', unit_price, subtotal, discount_amount, taxes_fees, total)
+                FROM bookings WHERE listing_id = ?""", String.class, LISTING_ID));
+    }
+
+    @Test
     void blankContactIsSavedAsNull() throws Exception {
         String body = body(START, START.plusDays(2))
                 .replace("\"+855 12 345 678\"", "\" \", \"guestEmail\": \"\"");
@@ -141,7 +159,7 @@ class BookingControllerTest {
 
     @Test
     void ownerCanBookOnlyOtherListings() throws Exception {
-        assertError(create("OWNER", OWNER_ID, body(START, START.plusDays(2))), 403, "FORBIDDEN");
+        assertError(create("OWNER", OWNER_ID, body(START, START.plusDays(2))), 403, "CANNOT_BOOK_OWN_LISTING");
         create("OWNER", 13, body(START, START.plusDays(2))).andExpect(status().isCreated());
     }
 
@@ -169,7 +187,7 @@ class BookingControllerTest {
                 body(START.plusYears(1), START.plusYears(1).plusDays(2)),
                 good.replace(START.toString(), "+999999999-12-31")
                         .replace(START.plusDays(2).toString(), "+999999999-12-31"),
-                body(START, START.plusYears(1).plusDays(1)));
+                body(START, START.plusDays(366)));
 
         for (String body : bodies) {
             assertError(create("TENANT", 7, body), 400, "VALIDATION_FAILED");

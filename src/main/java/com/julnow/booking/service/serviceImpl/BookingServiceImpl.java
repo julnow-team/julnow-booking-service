@@ -22,6 +22,8 @@ public class BookingServiceImpl implements BookingService {
 
     private static final ZoneId CAMBODIA = ZoneId.of("Asia/Phnom_Penh");
 
+    private static final int MAX_DAYS = 365;
+
     private final ListingClient listingClient;
     private final BookingSaver bookingSaver;
 
@@ -51,17 +53,18 @@ public class BookingServiceImpl implements BookingService {
         if (start.isBefore(today) || start.isAfter(today.plusYears(1))) {
             throw badRequest("VALIDATION_FAILED", "startDate: must be from today to 1 year from now");
         }
-        if (end.isBefore(start)) {
-            throw badRequest("VALIDATION_FAILED", "endDate: must not be before startDate");
+        if (!end.isAfter(start)) {
+            throw badRequest("VALIDATION_FAILED", "endDate: must be after startDate");
         }
-        if (end.isAfter(start.plusYears(1))) {
-            throw badRequest("VALIDATION_FAILED", "endDate: must be at most 1 year after startDate");
+        if (end.isAfter(start.plusDays(MAX_DAYS))) {
+            throw badRequest("VALIDATION_FAILED", "endDate: must be at most " + MAX_DAYS + " days after startDate");
         }
     }
 
     private void checkListing(Long userId, CreateBookingRequest request, ListingInfo listing) {
         if (listing.owner().id().equals(userId)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "You can not book your own listing");
+            throw new ApiException(HttpStatus.FORBIDDEN, "CANNOT_BOOK_OWN_LISTING",
+                    "You can not book your own listing");
         }
         if (listing.availability() == Availability.OCCUPIED) {
             throw new ApiException(HttpStatus.CONFLICT, "LISTING_OCCUPIED", "This listing is not available now");

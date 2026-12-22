@@ -1,0 +1,4 @@
+# Only for the tests, not a real secret
+julnow:
+  listing-service:
+    secret: test-secret

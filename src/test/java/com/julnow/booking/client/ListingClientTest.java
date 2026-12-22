@@ -28,13 +28,14 @@ class ListingClientTest {
               "owner": { "id": 12, "fullName": "Sok Dara" } }""";
 
     private HttpServer server;
+    private volatile String sentSecret;
     private ListingClient client;
 
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.start();
-        client = new ListingClient("http://localhost:" + server.getAddress().getPort());
+        client = new ListingClient("http://localhost:" + server.getAddress().getPort(), "test-secret");
     }
 
     @AfterEach
@@ -48,6 +49,7 @@ class ListingClientTest {
 
         ListingInfo listing = client.getListing(31L);
 
+        assertEquals("test-secret", sentSecret);
         assertEquals(12L, listing.owner().id());
         assertEquals(new BigDecimal("50.5"), listing.price());
         assertEquals(PriceUnit.NIGHT, listing.priceUnit());
@@ -58,6 +60,25 @@ class ListingClientTest {
         answer(404, "{ \"code\": \"LISTING_NOT_FOUND\", \"detail\": \"Listing not found\" }");
 
         assertFails(HttpStatus.NOT_FOUND, "LISTING_NOT_FOUND");
+    }
+
+    @Test
+    void listingThatIsNotActiveIsNotAvailable() {
+        answer(409, "{ \"code\": \"LISTING_NOT_AVAILABLE\", \"detail\": \"Not active\" }");
+
+        assertFails(HttpStatus.CONFLICT, "LISTING_NOT_AVAILABLE");
+    }
+
+    @Test
+    void refusedSecretIsBadGateway() {
+        answer(401, "{ \"code\": \"UNAUTHORIZED\", \"detail\": \"Login is required\" }");
+
+        assertFails(HttpStatus.BAD_GATEWAY, "LISTING_SERVICE_UNAVAILABLE");
+    }
+
+    @Test
+    void emptySecretStopsTheStart() {
+        assertThrows(IllegalArgumentException.class, () -> new ListingClient("http://localhost", " "));
     }
 
     @Test
@@ -95,6 +116,7 @@ class ListingClientTest {
 
     private void answer(int status, String json) {
         server.createContext("/internal/listings/31", exchange -> {
+            sentSecret = exchange.getRequestHeaders().getFirst("X-Internal-Secret");
             byte[] body = json.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(status, body.length);

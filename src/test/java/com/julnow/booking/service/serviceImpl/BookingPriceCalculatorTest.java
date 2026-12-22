@@ -54,10 +54,9 @@ class BookingPriceCalculatorTest {
     }
 
     @Test
-    void sameDayIsOneDayButNotOneNight() {
-        assertEquals(1, calculate(listing("8", PriceUnit.DAY), "2027-01-10", "2027-01-10").quantity());
+    void daysAreCountedLikeNights() {
+        assertEquals(1, calculate(listing("8", PriceUnit.DAY), "2027-01-10", "2027-01-11").quantity());
         assertEquals(2, calculate(listing("8", PriceUnit.DAY), "2027-01-10", "2027-01-12").quantity());
-        assertFails("VALIDATION_FAILED", PriceUnit.NIGHT, "2027-01-10", "2027-01-10");
     }
 
     @Test
@@ -68,7 +67,6 @@ class BookingPriceCalculatorTest {
         assertEquals(12, calculate(listing, "2027-01-10", "2028-01-10").quantity());
         assertEquals(1, calculate(listing, "2027-01-31", "2027-02-28").quantity());
         assertFails("VALIDATION_FAILED", PriceUnit.MONTH, "2027-01-10", "2027-02-15");
-        assertFails("VALIDATION_FAILED", PriceUnit.MONTH, "2027-01-10", "2027-01-10");
     }
 
     @Test
@@ -82,7 +80,7 @@ class BookingPriceCalculatorTest {
 
     @Test
     void hourIsNotSupported() {
-        assertFails("PRICE_UNIT_NOT_SUPPORTED", PriceUnit.HOUR, "2027-01-10", "2027-01-10");
+        assertFails("PRICE_UNIT_NOT_SUPPORTED", PriceUnit.HOUR, "2027-01-10", "2027-01-11");
     }
 
     private static void assertFails(String code, PriceUnit unit, String start, String end) {

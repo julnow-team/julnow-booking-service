@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -19,22 +20,34 @@ public class ListingClient {
 
     private static final Logger log = LoggerFactory.getLogger(ListingClient.class);
 
+    private static final String SECRET_HEADER = "X-Internal-Secret";
+
     private final RestClient restClient;
 
-    public ListingClient(@Value("${julnow.listing-service.url}") String url) {
+    public ListingClient(@Value("${julnow.listing-service.url}") String url,
+                         @Value("${julnow.listing-service.secret}") String secret) {
+        Assert.hasText(secret, "INTERNAL_API_SECRET is empty");
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         requestFactory.setReadTimeout(Duration.ofSeconds(5));
-        this.restClient = RestClient.builder().baseUrl(url).requestFactory(requestFactory).build();
+        this.restClient = RestClient.builder()
+                .baseUrl(url)
+                .defaultHeader(SECRET_HEADER, secret)
+                .requestFactory(requestFactory)
+                .build();
     }
 
-    // Not routed by the gateway, because the answer has the owner id. Returns only ACTIVE listings
+    // Not routed by the gateway, because the answer has the owner id
     public ListingInfo getListing(Long id) {
         ListingInfo listing;
         try {
             listing = restClient.get().uri("/internal/listings/{id}", id).retrieve().body(ListingInfo.class);
         } catch (HttpClientErrorException.NotFound e) {
+            log.warn("listing-service has no listing {}", id);
             throw new ApiException(HttpStatus.NOT_FOUND, "LISTING_NOT_FOUND", "Listing not found");
+        } catch (HttpClientErrorException.Conflict e) {
+            // The listing is not ACTIVE
+            throw new ApiException(HttpStatus.CONFLICT, "LISTING_NOT_AVAILABLE", "This listing can not be booked now");
         } catch (RestClientException e) {
             log.error("Could not get listing {}", id, e);
             throw unavailable();

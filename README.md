@@ -31,6 +31,7 @@ com.julnow.booking
 Start the database first (`docker compose up -d postgres` in julnow-infra), then:
 
 ```powershell
+$env:INTERNAL_API_SECRET = "<your-secret>"
 .\gradlew.bat bootRun
 ```
 
@@ -39,7 +40,7 @@ Checks:
 - Health: http://localhost:8083/actuator/health shows `UP`
 - Swagger: http://localhost:8083/swagger-ui/index.html
 
-## Settings (all optional in dev)
+## Settings (optional in dev, except `INTERNAL_API_SECRET`)
 
 | Variable | Default |
 |---|---|
@@ -48,6 +49,7 @@ Checks:
 | `DB_USERNAME` | `julnow` |
 | `DB_PASSWORD` | `julnow_dev_password` |
 | `LISTING_SERVICE_URL` | `http://localhost:8082` |
+| `INTERNAL_API_SECRET` | none, **required**. Any text on your laptop, the same as in listing-service. Never commit it. |
 
 ## Database changes
 
