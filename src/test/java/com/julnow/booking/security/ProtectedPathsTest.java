@@ -27,18 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 @Import(ProtectedPathsTest.TestBookingController.class)
 class ProtectedPathsTest {
 
-    // Only for this test, until the real list and stats endpoints exist
+    // Only for this test, until the real list endpoint exists
     @RestController
     static class TestBookingController {
 
         @GetMapping("/api/bookings")
         String list() {
             return "list";
-        }
-
-        @GetMapping("/api/admin/bookings/stats")
-        String stats() {
-            return "stats";
         }
     }
 
@@ -89,7 +84,10 @@ class ProtectedPathsTest {
         mockMvc.perform(get("/api/admin/bookings/stats").header("X-User-Id", "7").header("X-User-Role", "TENANT"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        mockMvc.perform(get("/api/admin/bookings/stats").header("X-User-Id", "1").header("X-User-Role", "ADMIN"))
+        mockMvc.perform(get("/api/admin/bookings/stats")
+                        .header("X-User-Id", "1")
+                        .header("X-User-Role", "ADMIN")
+                        .header("X-User-Permissions", "OVERVIEW_VIEW"))
                 .andExpect(status().isOk());
     }
 

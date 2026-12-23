@@ -1,5 +1,6 @@
 package com.julnow.booking.mapper.booking;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -35,4 +36,7 @@ public interface BookingMapper {
 
     // Empty when the booking is missing or belongs to someone else
     Optional<Booking> findByIdAndTenant(@Param("id") Long id, @Param("tenantId") Long tenantId);
+
+    // Owners whose first booking ever was created at or after this time
+    long countOwnersWithFirstBooking(Instant since);
 }

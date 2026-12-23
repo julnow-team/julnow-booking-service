@@ -66,4 +66,13 @@
           AND tenant_id = #{tenantId}
     </select>
 
+    <!-- Every status counts, also cancelled -->
+    <select id="countOwnersWithFirstBooking" resultType="long">
+        SELECT COUNT(*)
+        FROM (SELECT owner_id
+              FROM bookings
+              GROUP BY owner_id
+              HAVING MIN(created_at) &gt;= #{since}) first_bookings
+    </select>
+
 </mapper>
