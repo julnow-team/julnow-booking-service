@@ -2,18 +2,23 @@ package com.julnow.booking.service.serviceImpl;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.julnow.booking.client.ListingClient;
 import com.julnow.booking.client.ListingInfo;
 import com.julnow.booking.client.ListingInfo.Availability;
 import com.julnow.booking.common.ApiException;
+import com.julnow.booking.mapper.booking.BookingMapper;
 import com.julnow.booking.model.booking.Booking;
 import com.julnow.booking.model.booking.BookingPrice;
+import com.julnow.booking.model.booking.BookingStatus;
 import com.julnow.booking.model.booking.PaymentMethod;
 import com.julnow.booking.model.dto.request.booking.create.CreateBookingRequest;
+import com.julnow.booking.model.dto.response.PageResponse;
 import com.julnow.booking.model.dto.response.booking.create.BookingResponse;
 import com.julnow.booking.service.service.BookingService;
 
@@ -27,10 +32,12 @@ public class BookingServiceImpl implements BookingService {
 
     private final ListingClient listingClient;
     private final BookingSaver bookingSaver;
+    private final BookingMapper bookingMapper;
 
-    public BookingServiceImpl(ListingClient listingClient, BookingSaver bookingSaver) {
+    public BookingServiceImpl(ListingClient listingClient, BookingSaver bookingSaver, BookingMapper bookingMapper) {
         this.listingClient = listingClient;
         this.bookingSaver = bookingSaver;
+        this.bookingMapper = bookingMapper;
     }
 
     @Override
@@ -47,6 +54,26 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = Booking.newPayAtProperty(userId, request, listing, price);
         bookingSaver.save(booking);
         return BookingResponse.from(booking);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<BookingResponse> findMine(Long userId, BookingStatus status, int page, int size) {
+        List<BookingResponse> items = bookingMapper.findByTenant(userId, status, size, (long) page * size)
+                .stream()
+                .map(BookingResponse::from)
+                .toList();
+        return PageResponse.of(items, page, size, bookingMapper.countByTenant(userId, status));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BookingResponse findMineById(Long userId, Long id) {
+        // Someone else's booking looks the same as a missing one, so ids do not leak
+        return bookingMapper.findByIdAndTenant(id, userId)
+                .map(BookingResponse::from)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND",
+                        "Booking not found"));
     }
 
     private void checkDates(LocalDate start, LocalDate end) {

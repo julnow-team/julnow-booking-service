@@ -18,7 +18,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 // Booking has no public endpoints: every /api path needs login
@@ -28,18 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 @Import(ProtectedPathsTest.TestBookingController.class)
 class ProtectedPathsTest {
 
-    // Only for this test, until the real list, detail and stats endpoints exist
+    // Only for this test, until the real list and stats endpoints exist
     @RestController
     static class TestBookingController {
 
         @GetMapping("/api/bookings")
         String list() {
             return "list";
-        }
-
-        @GetMapping("/api/bookings/{id}")
-        String detail(@PathVariable String id) {
-            return id;
         }
 
         @GetMapping("/api/admin/bookings/stats")

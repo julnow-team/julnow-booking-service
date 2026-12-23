@@ -1,5 +1,7 @@
 package com.julnow.booking.controller;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -7,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -43,8 +46,8 @@ import com.julnow.booking.client.ListingInfo.AmountType;
 import com.julnow.booking.client.ListingInfo.Availability;
 import com.julnow.booking.model.PriceUnit;
 
-// POST /api/bookings against the local Postgres, listing-service is a mock.
-// The bookings are really saved (the last test needs two transactions), so they are deleted by the test listing id
+// The booking endpoints against the local Postgres, listing-service is a mock.
+// The bookings are really saved (waitsForTheOtherBookingOfTheListing needs two transactions), so they are deleted by the test listing id
 @SpringBootTest
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
@@ -52,6 +55,9 @@ class BookingControllerTest {
 
     private static final long LISTING_ID = 900000003L;
     private static final long OWNER_ID = 12L;
+    // Tenants with no other rows in the local database
+    private static final long TENANT_A = 900000011L;
+    private static final long TENANT_B = 900000012L;
     private static final LocalDate START = LocalDate.now(ZoneId.of("Asia/Phnom_Penh")).plusDays(30);
 
     @Autowired
@@ -240,6 +246,124 @@ class BookingControllerTest {
 
             assertEquals(201, request.get(5, TimeUnit.SECONDS));
         }
+    }
+
+    @Test
+    void myBookingsAreNewestFirstAndOnlyMine() throws Exception {
+        long first = bookingOf(TENANT_A, START);
+        long second = bookingOf(TENANT_A, START.plusDays(5));
+        bookingOf(TENANT_B, START.plusDays(10));
+
+        read("TENANT", TENANT_A, "/api/bookings/me")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains((int) second, (int) first)))
+                .andExpect(jsonPath("$.items[0].listingTitle").value("Room near the river"))
+                .andExpect(jsonPath("$.items[0].category").value("STAY"))
+                .andExpect(jsonPath("$.items[0].total").value(94.5))
+                .andExpect(jsonPath("$.items[0].status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalItems").value(2))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    // An owner sees the bookings they made on other listings
+    @Test
+    void ownerSeesTheirOwnBookings() throws Exception {
+        create("OWNER", TENANT_A, body(START, START.plusDays(2))).andExpect(status().isCreated());
+
+        read("OWNER", TENANT_A, "/api/bookings/me")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1));
+    }
+
+    @Test
+    void myBookingsArePaged() throws Exception {
+        long first = bookingOf(TENANT_A, START);
+        bookingOf(TENANT_A, START.plusDays(5));
+
+        read("TENANT", TENANT_A, "/api/bookings/me?page=1&size=1")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains((int) first)))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.totalItems").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2));
+        read("TENANT", TENANT_A, "/api/bookings/me?page=2147483647&size=50")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").value(empty()));
+    }
+
+    @Test
+    void myBookingsCanBeFilteredByStatus() throws Exception {
+        long cancelled = bookingOf(TENANT_A, START);
+        bookingOf(TENANT_A, START.plusDays(5));
+        jdbcTemplate.update("UPDATE bookings SET status = 'CANCELLED' WHERE id = ?", cancelled);
+
+        read("TENANT", TENANT_A, "/api/bookings/me?status=CANCELLED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains((int) cancelled)))
+                .andExpect(jsonPath("$.totalItems").value(1));
+        read("TENANT", TENANT_A, "/api/bookings/me?status=COMPLETED")
+                .andExpect(jsonPath("$.items").value(empty()))
+                .andExpect(jsonPath("$.totalPages").value(0));
+    }
+
+    @Test
+    void badParameters() throws Exception {
+        List<String> paths = List.of("/api/bookings/me?page=-1", "/api/bookings/me?page=a",
+                "/api/bookings/me?size=0", "/api/bookings/me?size=51", "/api/bookings/me?status=DONE",
+                "/api/bookings/99999999999999999999");
+
+        for (String path : paths) {
+            assertError(read("TENANT", TENANT_A, path), 400, "VALIDATION_FAILED");
+        }
+    }
+
+    @Test
+    void myBookingDetail() throws Exception {
+        long id = bookingOf(TENANT_A, START);
+
+        read("TENANT", TENANT_A, "/api/bookings/" + id)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value((int) id))
+                .andExpect(jsonPath("$.bookingCode").value(matchesPattern("KH-\\d{6}")))
+                .andExpect(jsonPath("$.listingId").value((int) LISTING_ID))
+                .andExpect(jsonPath("$.startDate").value(START.toString()))
+                .andExpect(jsonPath("$.guestName").value("Test Guest"))
+                .andExpect(jsonPath("$.total").value(94.5))
+                .andExpect(jsonPath("$.createdAt").isNotEmpty());
+    }
+
+    // The owner of the listing did not make the booking, so it is not theirs either
+    @Test
+    void otherBookingsLookMissing() throws Exception {
+        long id = bookingOf(TENANT_A, START);
+
+        assertError(read("TENANT", TENANT_B, "/api/bookings/" + id), 404, "BOOKING_NOT_FOUND");
+        assertError(read("OWNER", OWNER_ID, "/api/bookings/" + id), 404, "BOOKING_NOT_FOUND");
+        assertError(read("TENANT", TENANT_A, "/api/bookings/0"), 404, "BOOKING_NOT_FOUND");
+        assertError(read("TENANT", TENANT_A, "/api/bookings/abc"), 404, "NOT_FOUND");
+    }
+
+    @Test
+    void readingNeedsATenantOrOwner() throws Exception {
+        for (String path : List.of("/api/bookings/me", "/api/bookings/1")) {
+            assertError(mockMvc.perform(get(path)), 401, "UNAUTHORIZED");
+            assertError(read("ADMIN", 1, path), 403, "FORBIDDEN");
+        }
+    }
+
+    // Books two nights and gives the new id
+    private long bookingOf(long tenantId, LocalDate start) throws Exception {
+        create("TENANT", tenantId, body(start, start.plusDays(2))).andExpect(status().isCreated());
+        return jdbcTemplate.queryForObject("SELECT max(id) FROM bookings WHERE listing_id = ?", Long.class,
+                LISTING_ID);
+    }
+
+    private ResultActions read(String role, long userId, String path) throws Exception {
+        return mockMvc.perform(get(path)
+                .header("X-User-Id", userId)
+                .header("X-User-Role", role));
     }
 
     private void listingIs(PriceUnit unit, Availability availability) {

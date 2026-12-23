@@ -10,7 +10,7 @@ import com.julnow.booking.model.booking.BookingStatus;
 import com.julnow.booking.model.booking.PaymentMethod;
 import com.julnow.booking.model.booking.PaymentStatus;
 
-// POST /api/bookings, see docs/api-contract.md "Bookings"
+// POST /api/bookings, GET /api/bookings/me and GET /api/bookings/{id}, see docs/api-contract.md "Bookings"
 public record BookingResponse(
         Long id,
         String bookingCode,

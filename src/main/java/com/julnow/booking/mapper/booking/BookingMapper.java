@@ -1,11 +1,14 @@
 package com.julnow.booking.mapper.booking;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.julnow.booking.model.booking.Booking;
+import com.julnow.booking.model.booking.BookingStatus;
 
 // SQL is in resources/mybatis/booking/BookingMapper.xml
 @Mapper
@@ -21,4 +24,15 @@ public interface BookingMapper {
 
     // Fills id and createdAt. Returns 0 when the booking code is already used
     int insert(Booking booking);
+
+    // Newest first. A null status means every status
+    List<Booking> findByTenant(@Param("tenantId") Long tenantId,
+                               @Param("status") BookingStatus status,
+                               @Param("limit") int limit,
+                               @Param("offset") long offset);
+
+    long countByTenant(@Param("tenantId") Long tenantId, @Param("status") BookingStatus status);
+
+    // Empty when the booking is missing or belongs to someone else
+    Optional<Booking> findByIdAndTenant(@Param("id") Long id, @Param("tenantId") Long tenantId);
 }

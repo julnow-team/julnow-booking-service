@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.ibatis.session.SqlSession;
@@ -24,6 +25,7 @@ import com.julnow.booking.client.ListingInfo.Availability;
 import com.julnow.booking.model.PriceUnit;
 import com.julnow.booking.model.booking.Booking;
 import com.julnow.booking.model.booking.BookingPrice;
+import com.julnow.booking.model.booking.BookingStatus;
 import com.julnow.booking.model.booking.PaymentMethod;
 import com.julnow.booking.model.dto.request.booking.create.CreateBookingRequest;
 
@@ -108,6 +110,54 @@ class BookingMapperTest {
 
         assertFalse(bookingMapper.existsOverlap(900000002L, LocalDate.parse("2027-01-10"),
                 LocalDate.parse("2027-01-12")));
+    }
+
+    // Tenant ids of its own, the table can have other rows
+    @Test
+    void findsOnlyTheTenantsBookingsNewestFirst() {
+        long tenant = 900000001L;
+        Long older = insertFor(tenant, "TEST-1", "2020-01-01T00:00:00Z", "CONFIRMED");
+        Long first = insertFor(tenant, "TEST-2", "2021-01-01T00:00:00Z", "CANCELLED");
+        Long second = insertFor(tenant, "TEST-3", "2021-01-01T00:00:00Z", "CONFIRMED");
+        insertFor(900000002L, "TEST-4", "2022-01-01T00:00:00Z", "CONFIRMED");
+
+        // Same time: the higher id comes first
+        assertEquals(List.of(second, first, older), ids(bookingMapper.findByTenant(tenant, null, 10, 0)));
+        assertEquals(List.of(first), ids(bookingMapper.findByTenant(tenant, null, 1, 1)));
+        assertEquals(List.of(second, older),
+                ids(bookingMapper.findByTenant(tenant, BookingStatus.CONFIRMED, 10, 0)));
+        assertEquals(3, bookingMapper.countByTenant(tenant, null));
+        assertEquals(1, bookingMapper.countByTenant(tenant, BookingStatus.CANCELLED));
+    }
+
+    @Test
+    void findByIdReadsTheBookingOfItsTenantOnly() {
+        Booking saved = booking("TEST-1", "2027-01-10", "2027-01-12");
+        bookingMapper.insert(saved);
+
+        Booking found = bookingMapper.findByIdAndTenant(saved.getId(), 7L).orElseThrow();
+
+        assertEquals("TEST-1", found.getBookingCode());
+        assertEquals(12L, found.getOwnerId());
+        assertEquals("STAY", found.getCategoryCode());
+        assertEquals(LocalDate.parse("2027-01-10"), found.getStartDate());
+        assertEquals(PriceUnit.NIGHT, found.getPriceUnit());
+        assertEquals(new BigDecimal("94.50"), found.getTotal());
+        assertEquals(BookingStatus.CONFIRMED, found.getStatus());
+        assertEquals(saved.getCreatedAt(), found.getCreatedAt());
+        assertTrue(bookingMapper.findByIdAndTenant(saved.getId(), 8L).isEmpty());
+    }
+
+    private Long insertFor(long tenantId, String code, String createdAt, String status) {
+        Booking booking = booking(code, "2027-01-10", "2027-01-12");
+        bookingMapper.insert(booking);
+        jdbcTemplate.update("UPDATE bookings SET tenant_id = ?, created_at = ?::timestamptz, status = ? WHERE id = ?",
+                tenantId, createdAt, status, booking.getId());
+        return booking.getId();
+    }
+
+    private static List<Long> ids(List<Booking> bookings) {
+        return bookings.stream().map(Booking::getId).toList();
     }
 
     // MyBatis caches the same query inside one test

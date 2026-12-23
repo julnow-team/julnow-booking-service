@@ -32,4 +32,38 @@
         ON CONFLICT (booking_code) DO NOTHING
     </insert>
 
+    <sql id="columns">
+        id, booking_code, listing_id, tenant_id, owner_id, listing_title, category_code, start_date, end_date,
+        adults, children, guest_name, guest_email, guest_phone, unit_price, price_unit, quantity, subtotal,
+        discount_amount, taxes_fees, total, payment_method, payment_status, status, created_at
+    </sql>
+
+    <sql id="ofTenant">
+        WHERE tenant_id = #{tenantId}
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+    </sql>
+
+    <select id="findByTenant" resultType="com.julnow.booking.model.booking.Booking">
+        SELECT <include refid="columns"/>
+        FROM bookings
+        <include refid="ofTenant"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByTenant" resultType="long">
+        SELECT COUNT(*)
+        FROM bookings
+        <include refid="ofTenant"/>
+    </select>
+
+    <select id="findByIdAndTenant" resultType="com.julnow.booking.model.booking.Booking">
+        SELECT <include refid="columns"/>
+        FROM bookings
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </select>
+
 </mapper>
