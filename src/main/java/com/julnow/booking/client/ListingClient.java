@@ -14,29 +14,27 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import com.julnow.booking.common.ApiException;
+import com.julnow.booking.security.InternalSecretFilter;
 
 @Component
 public class ListingClient {
 
     private static final Logger log = LoggerFactory.getLogger(ListingClient.class);
 
-    private static final String SECRET_HEADER = "X-Internal-Secret";
-    // listing-service has the same rule
-    private static final int MIN_SECRET_BYTES = 32;
-
     private final RestClient restClient;
 
     public ListingClient(@Value("${julnow.listing-service.url}") String url,
-                         @Value("${julnow.listing-service.secret}") String secret) {
-        if (secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
-            throw new IllegalStateException("INTERNAL_API_SECRET must be at least " + MIN_SECRET_BYTES + " bytes long");
+                         @Value("${julnow.internal.secret}") String secret) {
+        if (secret.getBytes(StandardCharsets.UTF_8).length < InternalSecretFilter.MIN_SECRET_BYTES) {
+            throw new IllegalStateException("INTERNAL_API_SECRET must be at least "
+                    + InternalSecretFilter.MIN_SECRET_BYTES + " bytes long");
         }
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         requestFactory.setReadTimeout(Duration.ofSeconds(5));
         this.restClient = RestClient.builder()
                 .baseUrl(url)
-                .defaultHeader(SECRET_HEADER, secret)
+                .defaultHeader(InternalSecretFilter.INTERNAL_SECRET, secret)
                 .requestFactory(requestFactory)
                 .build();
     }
