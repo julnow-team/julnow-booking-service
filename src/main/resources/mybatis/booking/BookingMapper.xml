@@ -66,6 +66,14 @@
           AND tenant_id = #{tenantId}
     </select>
 
+    <select id="countOpenByOwner" resultType="long">
+        SELECT COUNT(*)
+        FROM bookings
+        WHERE owner_id = #{ownerId}
+          AND status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN')
+          AND end_date &gt;= #{today}
+    </select>
+
     <!-- Every status counts, also cancelled -->
     <select id="countOwnersWithFirstBooking" resultType="long">
         SELECT COUNT(*)

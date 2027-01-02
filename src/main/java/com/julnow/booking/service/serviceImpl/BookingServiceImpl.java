@@ -20,6 +20,7 @@ import com.julnow.booking.model.booking.PaymentMethod;
 import com.julnow.booking.model.dto.request.booking.create.CreateBookingRequest;
 import com.julnow.booking.model.dto.response.PageResponse;
 import com.julnow.booking.model.dto.response.booking.create.BookingResponse;
+import com.julnow.booking.model.dto.response.booking.open.OpenBookingsResponse;
 import com.julnow.booking.service.service.BookingService;
 
 @Service
@@ -74,6 +75,13 @@ public class BookingServiceImpl implements BookingService {
                 .map(BookingResponse::from)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND",
                         "Booking not found"));
+    }
+
+    // An old booking that nobody completed is not open any more, so the end date counts too
+    @Override
+    @Transactional(readOnly = true)
+    public OpenBookingsResponse countOpenByOwner(Long ownerId) {
+        return new OpenBookingsResponse(ownerId, bookingMapper.countOpenByOwner(ownerId, LocalDate.now(CAMBODIA)));
     }
 
     private void checkDates(LocalDate start, LocalDate end) {

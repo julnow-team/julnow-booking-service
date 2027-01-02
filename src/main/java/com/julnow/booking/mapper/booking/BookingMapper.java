@@ -37,6 +37,9 @@ public interface BookingMapper {
     // Empty when the booking is missing or belongs to someone else
     Optional<Booking> findByIdAndTenant(@Param("id") Long id, @Param("tenantId") Long tenantId);
 
+    // Not over or cancelled, and the end date is today or later
+    long countOpenByOwner(@Param("ownerId") Long ownerId, @Param("today") LocalDate today);
+
     // Owners whose first booking ever was created at or after this time
     long countOwnersWithFirstBooking(Instant since);
 }

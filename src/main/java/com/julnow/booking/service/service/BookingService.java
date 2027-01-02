@@ -4,6 +4,7 @@ import com.julnow.booking.model.booking.BookingStatus;
 import com.julnow.booking.model.dto.request.booking.create.CreateBookingRequest;
 import com.julnow.booking.model.dto.response.PageResponse;
 import com.julnow.booking.model.dto.response.booking.create.BookingResponse;
+import com.julnow.booking.model.dto.response.booking.open.OpenBookingsResponse;
 
 public interface BookingService {
 
@@ -15,4 +16,7 @@ public interface BookingService {
 
     // GET /api/bookings/{id}
     BookingResponse findMineById(Long userId, Long id);
+
+    // GET /internal/owners/{id}/bookings/open
+    OpenBookingsResponse countOpenByOwner(Long ownerId);
 }
